@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>다했니 쿠키 상점</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --primary:   #FF6B35;
+      --primary-d: #e85a24;
+      --accent:    #FFD166;
+      --success:   #06D6A0;
+      --danger:    #EF476F;
+      --bg:        #FFF8F0;
+      --card:      #FFFFFF;
+      --text:      #2D2D2D;
+      --muted:     #888;
+      --border:    #E8DDD4;
+      --radius:    14px;
+      --shadow:    0 4px 20px rgba(0,0,0,.08);
+    }
+    body {
+      font-family: 'Segoe UI', 'Apple SD Gothic Neo', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    /* 헤더 */
+    header {
+      background: linear-gradient(135deg, #FF6B35 0%, #FF8C42 100%);
+      color: #fff;
+      padding: 22px 20px 18px;
+      text-align: center;
+      box-shadow: 0 2px 12px rgba(255,107,53,.3);
+    }
+    header h1 { font-size: 1.55rem; font-weight: 800; letter-spacing: -.5px; }
+    header p  { font-size: .82rem; opacity: .85; margin-top: 4px; }
+
+    /* 탭 */
+    .tab-bar {
+      display: flex;
+      background: #fff;
+      border-bottom: 2px solid var(--border);
+      position: sticky; top: 0; z-index: 100;
+    }
+    .tab-btn {
+      flex: 1; padding: 13px; border: none; background: transparent;
+      font-size: .9rem; font-weight: 600; color: var(--muted);
+      cursor: pointer; transition: all .2s;
+      border-bottom: 3px solid transparent; margin-bottom: -2px;
+    }
+    .tab-btn.active { color: var(--primary); border-bottom-color: var(--primary); }
+
+    /* 패널 */
+    .tab-panel { display: none; padding: 18px 15px 48px; max-width: 540px; margin: 0 auto; }
+    .tab-panel.active { display: block; }
+
+    /* 카드 */
+    .card {
+      background: var(--card); border-radius: var(--radius);
+      box-shadow: var(--shadow); padding: 20px 18px; margin-bottom: 14px;
+    }
+    .card-title {
+      font-size: .95rem; font-weight: 700; color: var(--primary); margin-bottom: 14px;
+    }
+
+    /* 입력 폼 */
+    label { display: block; font-size: .8rem; font-weight: 600; color: var(--muted); margin-bottom: 6px; }
+    input[type="text"], input[type="password"] {
+      width: 100%; padding: 11px 13px; border: 1.5px solid var(--border);
+      border-radius: 10px; font-size: .95rem; outline: none;
+      transition: border-color .2s; background: #fafafa;
+    }
+    input:focus { border-color: var(--primary); background: #fff; }
+
+    /* 버튼 */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      width: 100%; padding: 12px; border: none; border-radius: 10px;
+      font-size: .93rem; font-weight: 700; cursor: pointer; transition: all .2s; margin-top: 10px;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-d); transform: translateY(-1px); }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-success:hover { filter: brightness(.92); transform: translateY(-1px); }
+    .btn-danger  { background: var(--danger);  color: #fff; }
+    .btn-outline { background: transparent; border: 1.5px solid var(--border); color: var(--text); }
+    .btn-outline:hover { background: var(--bg); }
+    .btn:disabled { opacity: .45; cursor: not-allowed; transform: none !important; }
+    .btn-sm { width: auto; padding: 6px 13px; font-size: .8rem; margin-top: 0; border-radius: 8px; }
+
+    /* ── 쿠키 상태 패널 ── */
+    .cookie-panel {
+      display: grid; grid-template-columns: 1fr 1fr 1fr;
+      gap: 10px; margin: 14px 0;
+    }
+    .cookie-stat {
+      background: var(--bg); border-radius: 10px;
+      padding: 14px 8px; text-align: center; border: 1.5px solid var(--border);
+    }
+    .cookie-stat.highlight {
+      background: linear-gradient(135deg,#FFF3E0,#FFE0B2);
+      border-color: var(--accent);
+    }
+    .cookie-stat .val {
+      font-size: 1.9rem; font-weight: 900; line-height: 1; color: var(--primary);
+    }
+    .cookie-stat.highlight .val { font-size: 2.4rem; }
+    .cookie-stat .lbl { font-size: .72rem; color: var(--muted); margin-top: 4px; }
+    .cookie-stat .ico { font-size: 1.1rem; }
+
+    /* 학생 이름 */
+    .student-name { font-size: 1.1rem; font-weight: 800; }
+    .student-sub  { font-size: .82rem; color: var(--muted); margin-top: 3px; margin-bottom: 14px; }
+
+    /* 진행바 */
+    .progress-wrap { margin: 6px 0 4px; }
+    .progress-label {
+      display: flex; justify-content: space-between;
+      font-size: .78rem; color: var(--muted); margin-bottom: 5px;
+    }
+    .progress-bar {
+      width: 100%; height: 10px; background: #EEE; border-radius: 20px; overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%; background: linear-gradient(90deg, var(--primary), var(--accent));
+      border-radius: 20px; transition: width .5s ease;
+    }
+
+    /* 알림 */
+    .alert {
+      padding: 11px 13px; border-radius: 10px; font-size: .86rem;
+      margin-top: 10px; display: none; line-height: 1.5;
+    }
+    .alert.show { display: block; }
+    .alert-success { background: #E8FAF5; color: #057A55; border: 1px solid #BCF0DA; }
+    .alert-error   { background: #FEF2F2; color: #C81E1E; border: 1px solid #FECACA; }
+    .alert-info    { background: #EFF6FF; color: #1D4ED8; border: 1px solid #BFDBFE; }
+    .alert-warn    { background: #FFFBEB; color: #92400E; border: 1px solid #FDE68A; }
+
+    /* 스피너 */
+    .spinner {
+      display: inline-block; width: 16px; height: 16px;
+      border: 2px solid rgba(255,255,255,.4); border-top-color: #fff;
+      border-radius: 50%; animation: spin .65s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* 구분선 */
+    hr { border: none; border-top: 1px solid var(--border); margin: 14px 0; }
+
+    /* 대기 목록 */
+    .pending-list { width: 100%; border-collapse: collapse; font-size: .83rem; }
+    .pending-list th {
+      background: var(--bg); padding: 9px 8px; text-align: left;
+      font-weight: 700; color: var(--muted); border-bottom: 2px solid var(--border);
+    }
+    .pending-list td {
+      padding: 11px 8px; border-bottom: 1px solid var(--border); vertical-align: middle;
+    }
+    .pending-list tr:last-child td { border-bottom: none; }
+    .pending-list tr:hover td { background: var(--bg); }
+
+    /* 뱃지 */
+    .badge { display: inline-block; padding: 3px 8px; border-radius: 20px; font-size: .72rem; font-weight: 700; }
+    .badge-wait { background: #FEF9C3; color: #854D0E; }
+    .badge-done { background: #DCFCE7; color: #166534; }
+
+    /* 빈 상태 */
+    .empty { text-align: center; padding: 36px 20px; color: var(--muted); }
+    .empty .ico { font-size: 2.8rem; margin-bottom: 10px; }
+    .empty p    { font-size: .88rem; }
+
+    /* 요약 배너 */
+    .summary-banner {
+      background: linear-gradient(135deg, var(--primary), #FF8C42);
+      color: #fff; border-radius: var(--radius);
+      padding: 18px 20px; margin-bottom: 14px;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .summary-banner .big { font-size: 2rem; font-weight: 900; }
+    .summary-banner .sub { font-size: .82rem; opacity: .85; }
+
+    /* 선생님 영역 숨김 토글 */
+    #teacherLoginArea  { }
+    #teacherMainArea   { display: none; }
+
+    @media (max-width: 380px) {
+      header h1 { font-size: 1.25rem; }
+      .cookie-stat .val { font-size: 1.55rem; }
+      .cookie-stat.highlight .val { font-size: 1.9rem; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div style="font-size:2rem;">🍪</div>
+  <h1>다했니 쿠키 상점</h1>
+  <p>쿠키 10개를 모아 선생님께 상품을 교환하세요!</p>
+</header>
+
+<div class="tab-bar">
+  <button class="tab-btn active" onclick="switchTab('student', this)">🎒 학생</button>
+  <button class="tab-btn"        onclick="switchTab('teacher', this)">👩‍🏫 선생님</button>
+</div>
+
+<!-- ══════════════════════════════════
+     학생 탭
+══════════════════════════════════ -->
+<div id="tab-student" class="tab-panel active">
+
+  <!-- 학생 코드 입력 -->
+  <div class="card" id="searchCard">
+    <div class="card-title">📋 내 쿠키 확인하기</div>
+    <label for="studentCode">다했니 학생 코드</label>
+    <input type="text" id="studentCode" placeholder="학생 코드를 입력하세요"
+           maxlength="50" onkeydown="if(event.key==='Enter') searchStudent()">
+    <button class="btn btn-primary" id="searchBtn" onclick="searchStudent()">
+      쿠키 조회하기
+    </button>
+    <div class="alert" id="searchAlert"></div>
+  </div>
+
+  <!-- 조회 결과 -->
+  <div class="card" id="resultCard" style="display:none;">
+    <div class="student-name" id="resultName"></div>
+    <div class="student-sub"  id="resultInfo"></div>
+
+    <!-- 쿠키 3단 통계 -->
+    <div class="cookie-panel">
+      <div class="cookie-stat">
+        <div class="ico">🎯</div>
+        <div class="val" id="statTotal">0</div>
+        <div class="lbl">전체 받은 쿠키</div>
+      </div>
+      <div class="cookie-stat highlight">
+        <div class="ico">🍪</div>
+        <div class="val" id="statLeft">0</div>
+        <div class="lbl">남은 쿠키</div>
+      </div>
+      <div class="cookie-stat">
+        <div class="ico">✅</div>
+        <div class="val" id="statUsed">0</div>
+        <div class="lbl">사용한 쿠키</div>
+      </div>
+    </div>
+
+    <!-- 진행바 (0~10 기준) -->
+    <div class="progress-wrap">
+      <div class="progress-label">
+        <span>교환까지</span>
+        <span id="progressText">0 / 10개</span>
+      </div>
+      <div class="progress-bar">
+        <div class="progress-fill" id="progressFill" style="width:0%"></div>
+      </div>
+    </div>
+
+    <hr>
+
+    <!-- 교환 안내 & 버튼 -->
+    <div class="alert" id="cookieHint"></div>
+    <button class="btn btn-success" id="exchangeBtn"
+            onclick="requestExchange()" style="display:none;">
+      🎁 쿠키 10개로 상품 교환 신청
+    </button>
+    <div class="alert" id="exchangeAlert"></div>
+
+    <button class="btn btn-outline" onclick="resetStudentView()" style="margin-top:12px;">
+      🔄 다시 조회
+    </button>
+  </div>
+
+</div>
+
+<!-- ══════════════════════════════════
+     선생님 탭
+══════════════════════════════════ -->
+<div id="tab-teacher" class="tab-panel">
+
+  <!-- 로그인 -->
+  <div id="teacherLoginArea">
+    <div class="card">
+      <div class="card-title">🔐 선생님 인증</div>
+      <label for="teacherPassword">관리자 비밀번호</label>
+      <input type="password" id="teacherPassword" placeholder="비밀번호 입력"
+             onkeydown="if(event.key==='Enter') teacherLogin()">
+      <button class="btn btn-primary" id="loginBtn" onclick="teacherLogin()">
+        로그인
+      </button>
+      <div class="alert" id="loginAlert"></div>
+    </div>
+  </div>
+
+  <!-- 메인 관리 화면 -->
+  <div id="teacherMainArea">
+
+    <div class="summary-banner">
+      <div>
+        <div class="sub">교환 대기 신청</div>
+        <div class="big"><span id="pendingCount">-</span>건</div>
+      </div>
+      <div style="font-size:2.8rem;">📋</div>
+    </div>
+
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+        <div class="card-title" style="margin-bottom:0;">⏳ 교환 대기 목록</div>
+        <button class="btn btn-outline btn-sm" onclick="loadPendingList()">🔄 새로고침</button>
+      </div>
+      <div id="pendingListArea">
+        <div class="empty"><div class="ico">⏳</div><p>불러오는 중...</p></div>
+      </div>
+      <div class="alert" id="approveAlert"></div>
+    </div>
+
+    <button class="btn btn-outline" onclick="teacherLogout()">🚪 로그아웃</button>
+  </div>
+
+</div>
+
+
+<script>
+// ══════════════════════════════════
+//  상태
+// ══════════════════════════════════
+let currentStudent   = null;
+let teacherPassword  = '';
+
+// ══════════════════════════════════
+//  탭
+// ══════════════════════════════════
+function switchTab(tab, btn) {
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + tab).classList.add('active');
+  btn.classList.add('active');
+}
+
+// ══════════════════════════════════
+//  유틸
+// ══════════════════════════════════
+function showAlert(id, msg, type) {
+  const el = document.getElementById(id);
+  el.className = 'alert alert-' + type + ' show';
+  el.textContent = msg;
+}
+function hideAlert(id) {
+  const el = document.getElementById(id);
+  el.className = 'alert'; el.textContent = '';
+}
+function setLoading(id, loading, label) {
+  const btn = document.getElementById(id);
+  if (loading) {
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner"></span> ' + (label || '처리 중...');
+  } else {
+    btn.disabled = false;
+    btn.innerHTML = label;
+  }
+}
+
+// ══════════════════════════════════
+//  학생: 쿠키 조회
+// ══════════════════════════════════
+function searchStudent() {
+  const code = document.getElementById('studentCode').value.trim();
+  if (!code) { showAlert('searchAlert','학생 코드를 입력해 주세요.','error'); return; }
+  hideAlert('searchAlert');
+  setLoading('searchBtn', true, '조회 중...');
+
+  google.script.run
+    .withSuccessHandler(function(r) {
+      setLoading('searchBtn', false, '쿠키 조회하기');
+      if (!r.success) { showAlert('searchAlert', r.message, 'error'); return; }
+      currentStudent = { studentCode: code, ...r };
+      renderResult(r);
+    })
+    .withFailureHandler(function(e) {
+      setLoading('searchBtn', false, '쿠키 조회하기');
+      showAlert('searchAlert', '서버 오류: ' + e.message, 'error');
+    })
+    .getStudentCookies(code);
+}
+
+function renderResult(r) {
+  document.getElementById('searchCard').style.display = 'none';
+  document.getElementById('resultCard').style.display = 'block';
+
+  document.getElementById('resultName').textContent = r.name + ' 학생';
+  document.getElementById('resultInfo').textContent = r.displayInfo;
+
+  // 쿠키 통계
+  document.getElementById('statTotal').textContent = r.cookieTotal;
+  document.getElementById('statLeft').textContent  = r.cookieLeft;
+  document.getElementById('statUsed').textContent  = r.cookieUsed;
+
+  // 진행바 (남은 쿠키 / 10, 최대 100%)
+  const pct = Math.min(100, Math.round((r.cookieLeft / 10) * 100));
+  document.getElementById('progressFill').style.width = pct + '%';
+  document.getElementById('progressText').textContent =
+    `${r.cookieLeft} / 10개 (${pct}%)`;
+
+  // 교환 버튼 및 안내
+  const hint  = document.getElementById('cookieHint');
+  const exBtn = document.getElementById('exchangeBtn');
+  hideAlert('exchangeAlert');
+
+  if (r.cookieLeft >= 10) {
+    hint.className = 'alert alert-success show';
+    hint.textContent = '🎉 쿠키가 충분합니다! 아래 버튼으로 교환을 신청하세요.';
+    exBtn.style.display = 'flex';
+  } else {
+    const need = 10 - r.cookieLeft;
+    hint.className = 'alert alert-info show';
+    hint.textContent = `쿠키가 ${need}개 더 필요해요. 열심히 과제를 완료해 보세요! 💪`;
+    exBtn.style.display = 'none';
+  }
+}
+
+function resetStudentView() {
+  currentStudent = null;
+  document.getElementById('studentCode').value = '';
+  document.getElementById('searchCard').style.display = 'block';
+  document.getElementById('resultCard').style.display = 'none';
+  hideAlert('searchAlert');
+}
+
+// ══════════════════════════════════
+//  학생: 교환 신청
+// ══════════════════════════════════
+function requestExchange() {
+  if (!currentStudent) return;
+  const s = currentStudent;
+  if (!confirm(
+    `상품 교환을 신청하시겠습니까?\n\n` +
+    `학생: ${s.name}\n남은 쿠키: ${s.cookieLeft}개\n` +
+    `(승인 후 쿠키 10개가 차감됩니다)`
+  )) return;
+
+  setLoading('exchangeBtn', true, '신청 중...');
+  hideAlert('exchangeAlert');
+
+  google.script.run
+    .withSuccessHandler(function(r) {
+      setLoading('exchangeBtn', false, '🎁 쿠키 10개로 상품 교환 신청');
+      if (r.success) {
+        showAlert('exchangeAlert', '✅ ' + r.message, 'success');
+        document.getElementById('exchangeBtn').style.display = 'none';
+        document.getElementById('cookieHint').className = 'alert alert-warn show';
+        document.getElementById('cookieHint').textContent =
+          '⏳ 선생님 승인 후 쿠키 10개가 자동으로 차감됩니다.';
+      } else {
+        showAlert('exchangeAlert', '❌ ' + r.message, 'error');
+      }
+    })
+    .withFailureHandler(function(e) {
+      setLoading('exchangeBtn', false, '🎁 쿠키 10개로 상품 교환 신청');
+      showAlert('exchangeAlert', '서버 오류: ' + e.message, 'error');
+    })
+    .requestExchange(s.studentCode, s.displayInfo, s.name);
+}
+
+// ══════════════════════════════════
+//  선생님: 로그인
+// ══════════════════════════════════
+function teacherLogin() {
+  const pw = document.getElementById('teacherPassword').value.trim();
+  if (!pw) { showAlert('loginAlert','비밀번호를 입력해 주세요.','error'); return; }
+  hideAlert('loginAlert');
+  setLoading('loginBtn', true, '확인 중...');
+
+  google.script.run
+    .withSuccessHandler(function(r) {
+      setLoading('loginBtn', false, '로그인');
+      if (r.authorized) {
+        teacherPassword = pw;
+        document.getElementById('teacherLoginArea').style.display = 'none';
+        document.getElementById('teacherMainArea').style.display  = 'block';
+        loadPendingList();
+      } else {
+        showAlert('loginAlert', '❌ ' + r.message, 'error');
+      }
+    })
+    .withFailureHandler(function(e) {
+      setLoading('loginBtn', false, '로그인');
+      showAlert('loginAlert', '서버 오류: ' + e.message, 'error');
+    })
+    .checkTeacherAuth(pw);
+}
+
+function teacherLogout() {
+  teacherPassword = '';
+  document.getElementById('teacherPassword').value = '';
+  document.getElementById('teacherLoginArea').style.display = 'block';
+  document.getElementById('teacherMainArea').style.display  = 'none';
+  hideAlert('loginAlert');
+}
+
+// ══════════════════════════════════
+//  선생님: 대기 목록
+// ══════════════════════════════════
+function loadPendingList() {
+  const area = document.getElementById('pendingListArea');
+  area.innerHTML = '<div class="empty"><div class="ico">⏳</div><p>불러오는 중...</p></div>';
+  hideAlert('approveAlert');
+
+  google.script.run
+    .withSuccessHandler(function(list) {
+      document.getElementById('pendingCount').textContent = list.length;
+      renderPendingList(list);
+    })
+    .withFailureHandler(function(e) {
+      area.innerHTML = `<div class="empty"><div class="ico">⚠️</div><p>오류: ${e.message}</p></div>`;
+    })
+    .getPendingList(teacherPassword);
+}
+
+function renderPendingList(list) {
+  const area = document.getElementById('pendingListArea');
+  if (!list || list.length === 0) {
+    area.innerHTML = '<div class="empty"><div class="ico">🎉</div><p>대기 중인 신청이 없습니다.</p></div>';
+    return;
+  }
+  let html = `<div style="overflow-x:auto;">
+    <table class="pending-list">
+      <thead>
+        <tr>
+          <th>신청 시각</th>
+          <th>학급 정보</th>
+          <th>이름</th>
+          <th>남은 쿠키</th>
+          <th>승인</th>
+        </tr>
+      </thead><tbody>`;
+
+  list.forEach(function(item) {
+    // XSS 방지: 문자열 이스케이프
+    const esc = s => String(s).replace(/'/g,"&#39;").replace(/"/g,"&quot;");
+    html += `<tr>
+      <td>${item.date}</td>
+      <td style="white-space:nowrap">${item.classInfo}</td>
+      <td><strong>${item.name}</strong></td>
+      <td><span class="badge badge-wait">🍪 ${item.cookieLeft}개</span></td>
+      <td>
+        <button class="btn btn-success btn-sm"
+          onclick="approveExchange(${item.rowId},'${esc(item.studentCode)}','${esc(item.classInfo)}','${esc(item.name)}',this)">
+          ✅ 승인
+        </button>
+      </td>
+    </tr>`;
+  });
+  html += '</tbody></table></div>';
+  area.innerHTML = html;
+}
+
+// ══════════════════════════════════
+//  선생님: 교환 승인
+// ══════════════════════════════════
+function approveExchange(rowId, studentCode, classInfo, name, btnEl) {
+  if (!confirm(
+    `${name} 학생의 교환을 승인하시겠습니까?\n` +
+    `쿠키 10개가 다했니 앱에서 자동 차감됩니다.`
+  )) return;
+
+  btnEl.disabled = true;
+  btnEl.textContent = '처리 중...';
+  hideAlert('approveAlert');
+
+  google.script.run
+    .withSuccessHandler(function(r) {
+      if (r.success) {
+        showAlert('approveAlert', '✅ ' + r.message, 'success');
+        loadPendingList();
+      } else {
+        btnEl.disabled = false;
+        btnEl.textContent = '✅ 승인';
+        showAlert('approveAlert', '❌ ' + r.message, 'error');
+      }
+    })
+    .withFailureHandler(function(e) {
+      btnEl.disabled = false;
+      btnEl.textContent = '✅ 승인';
+      showAlert('approveAlert', '서버 오류: ' + e.message, 'error');
+    })
+    .approveExchange(teacherPassword, rowId, studentCode, classInfo, name);
+}
+</script>
+</body>
+</html>
